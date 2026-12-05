@@ -1,0 +1,5 @@
+PySide6>=6.6,<7
+jdatetime>=5.0
+openpyxl>=3.1
+msoffcrypto-tool>=5.4
+qtawesome>=1.3
