@@ -1,0 +1,106 @@
+name: Build Windows exe
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write        # needed to create the GitHub Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt
+
+      - name: Read app version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = python -c "from app.version import APP_VERSION; print(APP_VERSION)"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            Write-Error "Tag ${{ github.ref_name }} does not match app/version.py ($v). Edit version.py, commit, then re-tag."
+            exit 1
+          }
+
+      - name: Download Vazirmatn font (skipped if already committed)
+        shell: pwsh
+        run: |
+          $dir = "app/assets/fonts"; New-Item -ItemType Directory -Force $dir | Out-Null
+          foreach ($w in "Regular","Medium","Bold") {
+            $f = "$dir/Vazirmatn-$w.ttf"
+            if ((Test-Path $f) -and (Get-Item $f).Length -gt 50000) { continue }
+            $urls = @("https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-$w.ttf",
+                      "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-$w.ttf")
+            foreach ($u in $urls) {
+              try { Invoke-WebRequest -Uri $u -OutFile $f -UseBasicParsing; if ((Get-Item $f).Length -gt 50000) { break } } catch { Write-Warning "failed: $u" }
+            }
+            if (-not (Test-Path $f) -or (Get-Item $f).Length -lt 50000) { Write-Warning "Vazirmatn-$w.ttf missing: app will fall back to Tahoma. Commit the font into app/assets/fonts to fix." }
+          }
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate version info
+        run: python tools/make_version_info.py
+
+      - name: Build installer payload (onedir)
+        shell: cmd
+        run: |
+          set ONEDIR=1
+          pyinstaller ParfumSales.spec --noconfirm --clean
+
+      - name: Build single-file exe (onefile)
+        shell: cmd
+        run: |
+          set ONEDIR=
+          pyinstaller ParfumSales.spec --noconfirm
+
+      - name: Smoke-launch the exe (must stay alive for 8 seconds)
+        shell: pwsh
+        run: |
+          $exe = "dist/ParfumSales-${{ steps.ver.outputs.version }}.exe"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { Write-Error "exe exited early with code $($p.ExitCode)"; exit 1 }
+          Stop-Process $p -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Setup installer
+        shell: cmd
+        run: '"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion=${{ steps.ver.outputs.version }} installer\setup.iss'
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ParfumSales-${{ steps.ver.outputs.version }}
+          path: |
+            dist/ParfumSales-${{ steps.ver.outputs.version }}.exe
+            dist/ParfumSales-Setup-${{ steps.ver.outputs.version }}.exe
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ParfumSales-${{ steps.ver.outputs.version }}.exe
+            dist/ParfumSales-Setup-${{ steps.ver.outputs.version }}.exe
+          generate_release_notes: true
