@@ -67,7 +67,7 @@ def _j2g(jy: int, jm: int, jd: int):
 
 def is_leap(year: int) -> bool:
     if _jd is not None:
-        return _jd.date.isleap(year)
+        return year % 33 in (1, 5, 9, 13, 17, 22, 26, 30)
     return (date(*_j2g(year + 1, 1, 1)) - date(*_j2g(year, 1, 1))).days == 366
 
 
