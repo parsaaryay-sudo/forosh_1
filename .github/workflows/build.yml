@@ -54,8 +54,13 @@ jobs:
             if (-not (Test-Path $f) -or (Get-Item $f).Length -lt 50000) { Write-Warning "Vazirmatn-$w.ttf missing: app will fall back to Tahoma. Commit the font into app/assets/fonts to fix." }
           }
 
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Run core tests
+        run: python -m unittest tests.test_core -v
+
+      - name: Run UI smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -X faulthandler -m unittest tests.test_ui_smoke -v
 
       - name: Generate version info
         run: python tools/make_version_info.py
