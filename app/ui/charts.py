@@ -90,6 +90,8 @@ def trend_chart(ctx, days: list[C.DayData], pal) -> QChartView:
     for x, _, _ in pts:
         base.append(x, 0)
     area = QAreaSeries(line, base)
+    base.setParent(ch)          # QAreaSeries only points at `base`; keep it alive as long as the chart
+    area._keep = (line, base)
     area.setName("")
     g = QLinearGradient(0, 0, 0, 1)
     g.setCoordinateMode(QGradient.ObjectMode)
