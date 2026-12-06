@@ -36,6 +36,7 @@ class UiSmoke(unittest.TestCase):
             win = MainWindow(ctx)
             win.show()
             for i in range(len(win.pages)):
+                print('painting page', i, flush=True)
                 win.goto(i)
                 app.processEvents()
             win.set_theme("dark")
