@@ -82,10 +82,10 @@ class DashboardPage(QWidget):
         self.c_trend = ChartCard("روند فروش روزانه")
         self.c_donut = ChartCard("سهم فروشنده‌ها")
         self.c_sellers = ChartCard("مقایسه‌ی فروشنده‌ها")
-        self.metric = QComboBox()
-        self.metric.addItems(list(charts.METRICS))
-        self.c_sellers.head.insertWidget(1, self.metric)
-        self.metric.currentIndexChanged.connect(self._sellers_chart)
+        self.metric_cb = QComboBox()
+        self.metric_cb.addItems(list(charts.METRICS))
+        self.c_sellers.head.insertWidget(1, self.metric_cb)
+        self.metric_cb.currentIndexChanged.connect(self._sellers_chart)
         self.c_week = ChartCard("میانگین بر اساس روز هفته")
         self.c_heat = ChartCard("هیت‌مپ تقویمی")
         self.c_two = ChartCard("مقایسه‌ی دو شعبه")
@@ -203,7 +203,7 @@ class DashboardPage(QWidget):
 
     def _sellers_chart(self):
         if hasattr(self, "summary"):
-            self.c_sellers.set_widget(charts.sellers_bar(self.ctx, self.summary, self.metric.currentText(), self._pal()))
+            self.c_sellers.set_widget(charts.sellers_bar(self.ctx, self.summary, self.metric_cb.currentText(), self._pal()))
 
     def _fill_branch_combos(self):
         bs = self.ctx.repo.branches()
