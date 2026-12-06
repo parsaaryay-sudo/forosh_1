@@ -27,7 +27,7 @@ class UiSmoke(unittest.TestCase):
         from app.ui.main_window import MainWindow
         app = QApplication.instance() or QApplication([])
         theme.load_fonts()
-        with tempfile.TemporaryDirectory() as t:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
             db = Database(Path(t) / "s.db")
             ctx = AppContext(db, Settings(str(Path(t) / "set.json")))
             sample = Path(__file__).parent / "data" / "sample_azar_1405.xlsx"
@@ -48,6 +48,7 @@ class UiSmoke(unittest.TestCase):
             from app.ui import pdf_report
             pdf_report.export_month_pdf(ctx, str(Path(t) / "r.pdf"), 0, 1405, 9)
             self.assertTrue((Path(t) / "r.pdf").stat().st_size > 1000)
+            win.close()
             db.close()
 
 
