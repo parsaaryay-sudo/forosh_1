@@ -11,7 +11,7 @@ from app.ui.widgets import Card, KpiCard, PeriodBar, fade_in, h1
 
 class ChartCard(Card):
     def __init__(self, title: str, parent=None):
-        super().__init__(title, parent)
+        super().__init__(title, parent, with_shadow=False)
         self.body = QVBoxLayout()
         self.v.addLayout(self.body)
         self.save_btn = QToolButton()
@@ -200,7 +200,6 @@ class DashboardPage(QWidget):
         self.target.setValue(t * ctx.settings.unit_factor())
         self._target_loading = False
         self.c_cum.set_widget(charts.cumulative_chart(ctx, days, t or None, pal))
-        fade_in(self.c_trend)
 
     def _sellers_chart(self):
         if hasattr(self, "summary"):
