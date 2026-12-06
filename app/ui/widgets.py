@@ -15,6 +15,12 @@ def shadow(w: QWidget, strong: bool = False):
 
 
 def fade_in(w: QWidget, ms: int = 220):
+    try:
+        from PySide6.QtCharts import QChartView
+        if w.findChildren(QChartView):     # QGraphicsView inside a graphics effect is unstable -> skip
+            return
+    except ImportError:
+        pass
     eff = QGraphicsOpacityEffect(w)
     w.setGraphicsEffect(eff)
     a = QPropertyAnimation(eff, b"opacity", w)
@@ -28,7 +34,7 @@ def fade_in(w: QWidget, ms: int = 220):
 
 
 class Card(QFrame):
-    def __init__(self, title: str = "", parent=None):
+    def __init__(self, title: str = "", parent=None, with_shadow: bool = True):
         super().__init__(parent)
         self.setObjectName("card")
         self.v = QVBoxLayout(self)
@@ -40,7 +46,8 @@ class Card(QFrame):
         self.head.addWidget(self.title)
         self.head.addStretch()
         self.v.addLayout(self.head)
-        shadow(self)
+        if with_shadow:
+            shadow(self)
 
 
 class KpiCard(QFrame):
